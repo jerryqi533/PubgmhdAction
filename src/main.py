@@ -44,16 +44,15 @@ def do_task_list():
             if task_status == 0:
                 print(f"正在完成任务: {task_id}-{task_detail}")
                 task_complete(task_id, task_detail)
-            elif task_status == 2:
-                HttpApi.task_complete(task_id)
-        # 回查一次任务状态，确认奖励是否真的到账
+        # 回查一次任务状态：status==1（完成待领取）才补调 complete 接口，status==2 是已入账
         latest = HttpApi.task_list()
         if latest is not None:
-            done = 0
-            for task in latest.get("data", {}).get("taskList", []):
-                if task.get("status") == 2:
-                    done += 1
-            print(f">任务状态回查: 已完成 {done}/{len(latest.get('data', {}).get('taskList', []))}")
+            tasks = latest.get("data", {}).get("taskList", [])
+            for task in tasks:
+                if task.get("status") == 1:
+                    HttpApi.task_complete(task["taskId"])
+            done = sum(1 for t in tasks if t.get("status") == 2)
+            print(f">任务状态回查: 已完成 {done}/{len(tasks)}")
 
 
 def task_complete(task_id, task_detail):
@@ -73,7 +72,6 @@ def task_complete(task_id, task_detail):
                     like_count += 1
             if like_count == 3:
                 print(f">任务成功: {task_id}-{task_detail}")
-                HttpApi.task_complete(task_id)
             else:
                 print(f">任务失败: {task_id}-{task_detail}")
         else:
@@ -88,7 +86,6 @@ def task_complete(task_id, task_detail):
                     like_count += 1
             if like_count == 3:
                 print(f">任务成功: {task_id}-{task_detail}")
-                HttpApi.task_complete(task_id)
             else:
                 print(f">任务失败: {task_id}-{task_detail}")
         else:
@@ -117,21 +114,18 @@ def task_complete(task_id, task_detail):
         # print("本周启用游戏工具至少一个")
         if HttpApi.game_tool("4", "1") is not None:
             print(f">任务成功: {task_id}-{task_detail}")
-            HttpApi.task_complete(task_id)
         else:
             print(f">任务失败: {task_id}-{task_detail}")
     elif task_id == 34:
         # print("本日分享资讯到社交网络")
         if HttpApi.share("shareInfo", "1") is not None:
             print(f">任务成功: {task_id}-{task_detail}")
-            HttpApi.task_complete(task_id)
         else:
             print(f">任务失败: {task_id}-{task_detail}")
     elif task_id == 35:
         # print("本周分享战绩周报到社交网络")
         if HttpApi.share("shareH5", "https://c.gp.qq.com/camp/weekly/index") is not None:
             print(f">任务成功: {task_id}-{task_detail}")
-            HttpApi.task_complete(task_id)
         else:
             print(f">任务失败: {task_id}-{task_detail}")
     elif task_id == 36:
@@ -155,7 +149,6 @@ def module_report(ext_data, task_id, task_detail):
             report_count += 1
     if report_count == 5:
         print(f">任务成功: {task_id}-{task_detail}")
-        HttpApi.task_complete(task_id)
     else:
         print(f">任务失败: {task_id}-{task_detail}")
 
@@ -192,30 +185,27 @@ def gift_receive(gift_id, gift_title):
 
 
 
-def diag_login():
-    try:
-        print(f"roleId 长度={len(os.environ.get('roleId', ''))} openid 长度={len(os.environ.get('openid', ''))} userId 长度={len(os.environ.get('userId', ''))}")
-        r = HttpApi.role_list()
-        if r is None:
-            print("登录态校验失败")
-            return
-        users = r.get("data", {}).get("user", {}).get("list", [])
-        print(f"登录态校验成功，绑定角色数 {len(users)}")
-        live_role = None
-        for u in users[:5]:
-            if u.get("roleId"):
-                live_role = str(u.get("roleId"))
-        if live_role:
-            print("secret roleId == live roleId:", os.environ.get("roleId") == live_role)
-            os.environ["roleId"] = live_role
-            print("用 live roleId 重试签到:", HttpApi.signin() is not None)
-        for u in users[:5]:
-            keys = ("userId", "roleId", "roleName", "gameName", "serverName", "areaName", "zoneName", "platId")
-            print("角色:", {k: u.get(k) for k in keys if k in u})
-            if "roleId" in u:
-                print("  roleId_str=", str(u.get("roleId")))
-    except Exception as e:
-        print("diag error:", e)
+def sync_role_id():
+    """签到接口只认角色列表里的实时 roleId；secret 里的旧 roleId 会导致签到 -71005。
+
+    启动时用营地登录态查询一次绑定角色，把 roleId 换成实时值（失败则沿用 secret）。
+    """
+    r = HttpApi.role_list()
+    if r is None:
+        print("登录态校验失败，沿用 secret roleId")
+        return
+    users = r.get("data", {}).get("user", {}).get("list", [])
+    live = None
+    for u in users:
+        if u.get("roleId"):
+            live = str(u.get("roleId"))
+            print(f"绑定角色: {u.get('roleName', '')} roleId={live}")
+            break
+    if live:
+        if os.environ.get("roleId") != live:
+            print("secret roleId 与实时 roleId 不一致，已改用实时值")
+        os.environ["roleId"] = live
+
 
 if __name__ == '__main__':
     sys.path.append(os.getcwd())
@@ -225,7 +215,7 @@ if __name__ == '__main__':
     # EnvUtil.init()
     print("##########################################")
     print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-    diag_login()
+    sync_role_id()
     signin()
     do_like_records()
     do_task_list()
