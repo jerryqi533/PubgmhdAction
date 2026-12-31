@@ -1,3 +1,4 @@
+import os
 import json
 
 from src.http import HttpUtil
@@ -123,3 +124,27 @@ def share(action, action_id):
         }
     )
     return resp_json
+
+
+def role_list():
+    """营地登录态校验：查询账号绑定的游戏角色列表。"""
+    return HttpUtil.post_common(
+        "https://formal.api.gp.qq.com/search/getresultbytypev2",
+        {
+            "keyword": os.environ.get("userId", ""),
+            "openId": os.environ.get("openid", ""),
+            "gameOpenId": os.environ.get("openid", ""),
+            "seasonId": "0",
+            "type": "comprehensive",
+            "page": "1",
+            "roleId": "0",
+            "count": "5",
+            "cCurrentGameId": "20004",
+        },
+        {
+            "gameId": "20004",
+            "cGameId": "20004",
+            "userId": os.environ.get("userId", ""),
+            "token": os.environ.get("token", ""),
+        },
+    )
