@@ -36,6 +36,7 @@ def post_common(url, params, base_params, headers=None):
             print(f"接口{url} 今日已签到（returnCode={code}）")
             return resp_json
         print(f"接口{url}业务失败: returnCode={code}, returnMsg={msg}")
+        print("响应:", resp.text[:400])
 
         text = str(msg)
         if code in AUTH_RELATED_CODES or any(k in text for k in ("登录", "签名", "过期", "失效", "权限")):
