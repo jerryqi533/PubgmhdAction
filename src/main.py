@@ -6,7 +6,10 @@ from datetime import datetime
 def signin():
     resp_json = HttpApi.signin()
     if resp_json is not None:
-        print("签到成功")
+        if resp_json.get("returnCode") == -71003:
+            print("今日已签到")
+        else:
+            print("签到成功")
 
 
 def do_like_records():
@@ -43,6 +46,14 @@ def do_task_list():
                 task_complete(task_id, task_detail)
             elif task_status == 2:
                 HttpApi.task_complete(task_id)
+        # 回查一次任务状态，确认奖励是否真的到账
+        latest = HttpApi.task_list()
+        if latest is not None:
+            done = 0
+            for task in latest.get("data", {}).get("taskList", []):
+                if task.get("status") == 2:
+                    done += 1
+            print(f">任务状态回查: 已完成 {done}/{len(latest.get('data', {}).get('taskList', []))}")
 
 
 def task_complete(task_id, task_detail):
