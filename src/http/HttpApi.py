@@ -6,7 +6,8 @@ from src.http import HttpUtil
 def signin():
     resp_json = HttpUtil.post_h5api(
         "/act_dailysigninmonthly.php",
-        {}
+        {},
+        h5_base=False
     )
     return resp_json
 
