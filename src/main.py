@@ -191,6 +191,24 @@ def gift_receive(gift_id, gift_title):
         print(f">未知礼包: {gift_id}-{gift_title}")
 
 
+
+def diag_login():
+    try:
+        print(f"roleId 长度={len(os.environ.get('roleId', ''))} openid 长度={len(os.environ.get('openid', ''))} userId 长度={len(os.environ.get('userId', ''))}")
+        r = HttpApi.role_list()
+        if r is None:
+            print("登录态校验失败")
+            return
+        users = r.get("data", {}).get("user", {}).get("list", [])
+        print(f"登录态校验成功，绑定角色数 {len(users)}")
+        for u in users[:5]:
+            keys = ("userId", "roleId", "roleName", "gameName", "serverName", "areaName", "zoneName", "platId")
+            print("角色:", {k: u.get(k) for k in keys if k in u})
+            if "roleId" in u:
+                print("  roleId_str=", str(u.get("roleId")))
+    except Exception as e:
+        print("diag error:", e)
+
 if __name__ == '__main__':
     sys.path.append(os.getcwd())
     from src.http import HttpApi
@@ -199,6 +217,7 @@ if __name__ == '__main__':
     # EnvUtil.init()
     print("##########################################")
     print(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    diag_login()
     signin()
     do_like_records()
     do_task_list()
