@@ -8,10 +8,18 @@ import requests
 AUTH_RELATED_CODES = {10001, 10002, 10003, 10004, 10005, 401, 403}
 
 
-def post_common(url, params, base_params):
+CAMP_HEADERS = {
+    "Content-Type": "application/x-www-form-urlencoded",
+    "User-Agent": "Mozilla/5.0 (Linux; Android 10; ONEPLUS A6000) AppleWebKit/537.36",
+    "Origin": "https://gp.qq.com",
+    "Referer": "https://gp.qq.com/",
+}
+
+
+def post_common(url, params, base_params, headers=None):
     base_params.update(params)
     try:
-        resp = requests.post(url, base_params, timeout=30)
+        resp = requests.post(url, base_params, headers=headers, timeout=30)
         try:
             resp_json = resp.json()
         except ValueError:
@@ -69,7 +77,7 @@ def post_h5api(url, params, h5_base=True):
             "source": "heping_yingdi",
             "version": "3.1.96i",
         })
-    return post_common("https://c.gp.qq.com/gp/api/php" + url, params, common_params)
+    return post_common("https://c.gp.qq.com/gp/api/php" + url, params, common_params, headers=CAMP_HEADERS)
 
 
 def post_api(url, params):
