@@ -201,6 +201,14 @@ def diag_login():
             return
         users = r.get("data", {}).get("user", {}).get("list", [])
         print(f"登录态校验成功，绑定角色数 {len(users)}")
+        live_role = None
+        for u in users[:5]:
+            if u.get("roleId"):
+                live_role = str(u.get("roleId"))
+        if live_role:
+            print("secret roleId == live roleId:", os.environ.get("roleId") == live_role)
+            os.environ["roleId"] = live_role
+            print("用 live roleId 重试签到:", HttpApi.signin() is not None)
         for u in users[:5]:
             keys = ("userId", "roleId", "roleName", "gameName", "serverName", "areaName", "zoneName", "platId")
             print("角色:", {k: u.get(k) for k in keys if k in u})
